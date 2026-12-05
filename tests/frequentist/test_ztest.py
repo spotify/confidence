@@ -26,6 +26,25 @@ from spotify_confidence.analysis.constants import (
 from spotify_confidence.analysis.frequentist.confidence_computers.confidence_computer import ConfidenceComputer
 
 
+def test_difference_with_single_zero_control_has_undefined_powered_effect():
+    data = pd.DataFrame(
+        [
+            {"group": "control", "sum": 0.0, "sum_squares": 0.0, "n": 1},
+            {"group": "treatment", "sum": 120.0, "sum_squares": 900.0, "n": 50},
+        ]
+    )
+    test = spotify_confidence.ZTest(
+        data,
+        numerator_column="sum",
+        numerator_sum_squares_column="sum_squares",
+        denominator_column="n",
+        categorical_group_columns="group",
+    )
+
+    difference = test.difference(level_1="control", level_2="treatment", verbose=True)
+    assert difference[[CI_LOWER, CI_UPPER, P_VALUE, POWERED_EFFECT]].isna().all().all()
+
+
 class TestPoweredEffectContinuousSingleMetric(object):
     def setup_method(self):
         self.data = pd.DataFrame(

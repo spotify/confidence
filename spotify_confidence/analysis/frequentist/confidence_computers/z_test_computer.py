@@ -332,6 +332,9 @@ def _search_MDE_binary_local_search(
     z_alpha: Optional[float] = None,
     z_power: Optional[float] = None,
 ):
+    if not np.isfinite(control_var):
+        return np.nan, np.nan
+
     def f(x):
         return _find_current_powered_effect(
             hypothetical_effect=x,
