@@ -15,6 +15,7 @@
 import types
 import warnings
 from abc import ABCMeta, abstractmethod
+from contextvars import ContextVar
 from functools import wraps
 
 import chartify
@@ -28,6 +29,7 @@ from spotify_confidence.options import options
 # warnings.simplefilter("once")
 
 INITIAL_RANDOMIZATION_SEED = np.random.get_state()[1][0]  # type: ignore[index]
+posterior_rng: ContextVar[np.random.RandomState] = ContextVar("posterior_rng")
 
 
 def num_decimals(value: float, absolute: bool) -> int:
@@ -55,7 +57,7 @@ def add_color_column(df, cols):
 
 
 def randomization_warning_decorator(f):
-    """Set numpy randomization seed and warn users if not fixed.
+    """Share one random stream across posterior draws within each call.
 
     Note to developers:
     Do not compare random variables that have been
@@ -80,8 +82,12 @@ def randomization_warning_decorator(f):
     """.format(INITIAL_RANDOMIZATION_SEED)
             warnings.warn(randomization_warning_message)
             option_seed = np_seed
-        np.random.seed(option_seed)
-        return f(*args, **kwargs)
+        # RandomState preserves the seeded draws produced by np.random.beta.
+        token = posterior_rng.set(np.random.RandomState(option_seed))
+        try:
+            return f(*args, **kwargs)
+        finally:
+            posterior_rng.reset(token)
 
     return wrapper
 

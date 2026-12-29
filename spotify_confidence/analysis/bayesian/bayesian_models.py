@@ -23,6 +23,7 @@ from spotify_confidence.analysis.bayesian.bayesian_base import (
     BaseTest,
     axis_format_precision,
     format_str_precision,
+    posterior_rng,
     randomization_warning_decorator,
 )
 from spotify_confidence.analysis.confidence_utils import de_list_if_length_one
@@ -110,15 +111,13 @@ class BetaBinomial(BaseTest):
         the difference in Beta RVs.
 
         Arguments:
-            - seed (int): Seed for random number generator.
-                Set it to make the posteriors deterministic.
             - posterior_sample_size (int): Number of posterior
                 samples (affects precision)
         """
         if posterior_sample_size is None:
             posterior_sample_size = self._monte_carlo_sample_size
         posterior_alpha, posterior_beta = self._posterior_parameters(group_df)
-        posterior_samples = np.random.beta(posterior_alpha, posterior_beta, size=posterior_sample_size)
+        posterior_samples = posterior_rng.get().beta(posterior_alpha, posterior_beta, size=posterior_sample_size)
         return posterior_samples
 
     def _categorical_summary_plot(self, level_name, level_df, remaining_groups, groupby):
