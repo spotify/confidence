@@ -77,6 +77,19 @@ class TestCategorical(object):
         assert np.allclose(diff["P(level_2 > level_1)"], np.array([0.725982, 0.963228]))
         assert np.allclose(diff["level_2 potential loss"], np.array([-0.042689, -0.001464]), rtol=1e-05, atol=1e-06)
 
+    def test_difference_preserves_random_state(self):
+        state = np.random.get_state()
+        first = self.test.difference(("us", "control"), ("us", "test"))
+        np.testing.assert_equal(np.random.get_state(), state)
+        second = self.test.difference(("us", "control"), ("us", "test"))
+        pd.testing.assert_frame_equal(first, second, check_exact=True)
+
+    def test_difference_preserves_random_state_on_error(self):
+        state = np.random.get_state()
+        with pytest.raises(ValueError, match="Invalid level"):
+            self.test.difference(("us", "control"), ("us", "missing"))
+        np.testing.assert_equal(np.random.get_state(), state)
+
     def test_difference_with_interval_sizes(self):
         self.test._interval_size = 0.99
         diff = self.test.difference(("us", "control"), ("us", "test"))
